@@ -292,7 +292,7 @@
     $('#k-prog').textContent = c['진행 중'];
     $('#k-done').textContent = c['완료'];
     $('#k-close').textContent = c['마감'];
-    $('#sub').textContent = '2026-12-11 기준 · ' + c.all + '건 · 내 결정 ' + DATA.filter(function(x){return x.decision && x.status !== '완료';}).length + '건';
+    $('#sub').textContent = '2026-12-11 기준 · ' + c.all + '건 · 내 결정 ' + DATA.filter(function(x){return x.decision;}).length + '건';
   }
 
   function renderCats(){
@@ -320,7 +320,7 @@
     $('#empty').hidden = list.length > 0;
     $('#rows').innerHTML = list.map(function(x){
       return '<tr class="row" data-id="' + x.id + '" tabindex="0" role="button" aria-label="' + esc(x.title) + ' 상세">' +
-        '<td class="c-main"><div class="ttl">' + esc(x.title) + (x.decision && x.status !== '완료' ? ' <span class="need">결정</span>' : '') + '</div>' +
+        '<td class="c-main"><div class="ttl">' + esc(x.title) + (x.decision ? ' <span class="need">결정</span>' : '') + '</div>' +
           '<div class="nxt">' + esc(x.next) + '</div></td>' +
         '<td class="c-cat"><span class="cat">' + esc(CAT_NAME[x.cat]) + '</span></td>' +
         '<td class="c-status"><span class="badge ' + ST_CLASS[x.status] + '">' + esc(x.status) + '</span></td>' +
@@ -331,7 +331,7 @@
   }
 
   function renderDQ(){
-    var items = DATA.filter(function(x){ return x.decision && x.status !== '완료'; });
+    var items = DATA.filter(function(x){ return x.decision; });
     $('#dqN').textContent = items.length;
     if (!items.length){ $('#dq').innerHTML = '<div class="empty">지금 결정할 항목이 없습니다.</div>'; return; }
     $('#dq').innerHTML = items.map(function(x){
