@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>피클 작업·요청 대시보드</title>
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --surface-sub: #ECEEF2;
+    --border: #D8DCE3;
+    --border-strong: #B8C0CC;
+    --text: #111315;
+    --text-sub: #4B525C;
+    --text-muted: #6C7480;
+    --accent: #2563EB;
+    --accent-bg: #EFF6FF;
+    --accent-text: #1D4ED8;
+
+    --st-wait-bg: #FEF3C7;
+    --st-wait-fg: #92400E;
+    --st-prog-bg: #DBEAFE;
+    --st-prog-fg: #1E40AF;
+    --st-done-bg: #DCFCE7;
+    --st-done-fg: #166534;
+    --st-end-bg: #E5E7EB;
+    --st-end-fg: #374151;
+
+    --dec-bg: #FEE2E2;
+    --dec-fg: #991B1B;
+    --dec-border: #FCA5A5;
+
+    --backdrop: rgba(17, 19, 21, 0.55);
+    --radius: 12px;
+    --focus: 0 0 0 3px rgba(37, 99, 235, 0.35);
+  }
+
+  [data-theme="dark"] {
+    --bg: #111315;
+    --surface: #191C20;
+    --surface-sub: #22262C;
+    --border: #2E343D;
+    --border-strong: #464F5C;
+    --text: #F3F4F6;
+    --text-sub: #C5CBD3;
+    --text-muted: #939CA8;
+    --accent: #60A5FA;
+    --accent-bg: #1E293B;
+    --accent-text: #93C5FD;
+
+    --st-wait-bg: #451A03;
+    --st-wait-fg: #FCD34D;
+    --st-prog-bg: #172554;
+    --st-prog-fg: #93C5FD;
+    --st-done-bg: #052E16;
+    --st-done-fg: #86EFAC;
+    --st-end-bg: #27272A;
+    --st-end-fg: #D4D4D8;
+
+    --dec-bg: #450A0A;
+    --dec-fg: #FCA5A5;
+    --dec-border: #7F1D1D;
+
+    --backdrop: rgba(0, 0, 0, 0.72);
+    --focus: 0 0 0 3px rgba(96, 165, 250, 0.4);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    min-height: 100%;
+  }
+
+  button, input {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 10px;
+    min-height: 48px;
+    padding: 0 16px;
+    font-weight: 600;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  button:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-sub);
+  }
+
+  button:focus-visible, input:focus-visible, a:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  .wrap {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 24px 24px 64px;
+  }
+
+  /* 상단 헤더 */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .title-block h1 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .title-block .meta {
+    font-size: 15px;
+    color: var(--text-sub);
+    margin-top: 4px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-decision-toggle {
+    border-color: var(--dec-border);
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .btn-decision-toggle[aria-pressed="true"] {
+    background: var(--dec-bg);
+    color: var(--dec-fg);
+    border-color: var(--dec-fg);
+  }
+
+  /* 상태 요약 바 (클릭 시 상태 필터 겸용) */
+  .status-bar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .stat-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    min-height: 60px;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    text-align: left;
+  }
+
+  .stat-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+
+  .stat-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .stat-btn[aria-pressed="true"] .stat-label {
+    color: var(--accent-text);
+  }
+
+  .stat-num {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .stat-btn[aria-pressed="true"] .stat-num {
+    color: var(--accent-text);
+  }
+
+  /* 카테고리 + 검색 바 */
+  .control-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .cat-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cat-tab {
+    min-height: 46px;
+    padding: 0 16px;
+    font-size: 15px;
+    border-radius: 9px;
+    background: var(--surface-sub);
+    border-color: transparent;
+  }
+
+  .cat-tab[aria-pressed="true"] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  .search-box {
+    position: relative;
+    flex: 1 1 300px;
+    max-width: 420px;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-input {
+    width: 100%;
+    height: 48px;
+    padding: 0 48px 0 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: 16px;
+  }
+
+  .search-clear {
+    position: absolute;
+    right: 4px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    color: var(--text-muted);
+    display: none;
+  }
+
+  .search-clear.visible {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 결과 카운트 및 안내 */
+  .list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 12px;
+    font-size: 15px;
+    color: var(--text-sub);
+  }
+
+  /* 카드 그리드 */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+  }
+
+  .card:hover {
+    border-color: var(--accent);
+  }
+
+  .card:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .st-컨펌대기 { background: var(--st-wait-bg); color: var(--st-wait-fg); }
+  .st-진행중 { background: var(--st-prog-bg); color: var(--st-prog-fg); }
+  .st-완료 { background: var(--st-done-bg); color: var(--st-done-fg); }
+  .st-마감 { background: var(--st-end-bg); color: var(--st-end-fg); }
+
+  .badge-cat {
+    background: var(--surface-sub);
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .badge-dec {
+    background: var(--dec-bg);
+    color: var(--dec-fg);
+    border: 1px solid var(--dec-border);
+  }
+
+  .card-date {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .card-title {
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--text);
+  }
+
+  .card-summary {
+    font-size: 15px;
+    color: var(--text-sub);
+  }
+
+  .card-next {
+    padding: 12px 14px;
+    background: var(--surface-sub);
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--text);
+  }
+
+  .card-next strong {
+    color: var(--text-sub);
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  .card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .quick-status-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    background: var(--surface);
+  }
+
+  .card-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 9px;
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .card-link:hover {
+    border-color: var(--accent);
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    padding: 56px 20px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-sub);
+    font-size: 17px;
+  }
+
+  /* 상세 드로어 (오른쪽 슬라이드 / 모바일 하단 시트) */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 100;
+  }
+
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(560px, 100vw);
+    background: var(--surface);
+    border-left: 1.5px solid var(--border);
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer.dragging {
+    transition: none;
+  }
+
+  .drawer-grip-zone {
+    padding: 14px 24px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: grab;
+  }
+
+  .drawer-grip-zone:active {
+    cursor: grabbing;
+  }
+
+  .swipe-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .grip-bar {
+    width: 6px;
+    height: 32px;
+    border-radius: 99px;
+    background: var(--border-strong);
+  }
+
+  .drawer-close-btn {
+    min-width: 52px;
+    min-height: 52px;
+    padding: 0 16px;
+    font-size: 20px;
+    font-weight: 700;
+    border-radius: 12px;
+    background: var(--surface-sub);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    user-select: text;
+  }
+
+  .drawer-title {
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  .detail-box {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+  }
+
+  .detail-row span:first-child {
+    color: var(--text-sub);
+    font-weight: 600;
+  }
+
+  .detail-row span:last-child {
+    font-weight: 700;
+  }
+
+  .section-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 8px;
+  }
+
+  .detail-text {
+    font-size: 17px;
+    line-height: 1.55;
+    padding: 16px 18px;
+    background: var(--surface-sub);
+    border-radius: 10px;
+  }
+
+  .status-switch-group {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .status-switch-btn {
+    min-height: 50px;
+    padding: 0 8px;
+    font-size: 15px;
+    border-width: 1.5px;
+  }
+
+  .status-switch-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    color: var(--accent-text);
+  }
+
+  .drawer-footer {
+    padding: 16px 24px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 12px;
+  }
+
+  .drawer-open-link {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  [data-theme="dark"] .drawer-open-link {
+    color: #0B1120;
+  }
+
+  .drawer-nav-btn {
+    min-width: 54px;
+    min-height: 54px;
+    padding: 0 14px;
+    font-size: 18px;
+  }
+
+  /* 반응형 */
+  @media (max-width: 960px) {
+    .status-bar {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .wrap {
+      padding: 16px 16px 48px;
+    }
+    .status-bar {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .search-box {
+      max-width: 100%;
+    }
+    .drawer {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-height: 88vh;
+      border-left: none;
+      border-top: 1.5px solid var(--border);
+      border-radius: 18px 18px 0 0;
+      transform: translateY(100%);
+    }
+    .drawer.open {
+      transform: translateY(0);
+    }
+    .grip-bar {
+      width: 44px;
+      height: 5px;
+    }
+    .status-switch-group {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>피클 작업·요청 대시보드</h1>
+      <p class="meta">기준일 2026-12-11 · 전체 23건 · 항목 클릭 후 오른쪽(모바일 아래)으로 스와이프해 닫기</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="decisionFilterBtn" class="btn-decision-toggle" aria-pressed="false">내 결정 필요만 보기</button>
+      <button type="button" id="resetBtn" title="변경한 상태를 원본 데이터로 되돌립니다">초기화</button>
+      <button type="button" id="themeBtn" aria-label="테마 전환">다크 모드</button>
+    </div>
+  </header>
+
+  <section class="status-bar" aria-label="상태별 요약 및 필터">
+    <button type="button" class="stat-btn" data-status="전체" aria-pressed="true">
+      <span class="stat-label">전체</span>
+      <span class="stat-num" id="cnt-전체">23</span>
+    </button>
+    <button type="button" class="stat-btn" data-status="컨펌 대기" aria-pressed="false">
+      <span class="stat-label">컨펌 대기</span>
+      <span class="stat-num" id="cnt-컨펌 대기">3</span>
+    </button>
+    <button type="button" class="stat-btn" data-status="진행 중" aria-pressed="false">
+      <span class="stat-label">진행 중</span>
+      <span class="stat-num" id="cnt-진행 중">9</span>
+    </button>
+    <button type="button" class="stat-btn" data-status="완료" aria-pressed="false">
+      <span class="stat-label">완료</span>
+      <span class="stat-num" id="cnt-완료">8</span>
+    </button>
+    <button type="button" class="stat-btn" data-status="마감" aria-pressed="false">
+      <span class="stat-label">마감</span>
+      <span class="stat-num" id="cnt-마감">3</span>
+    </button>
+  </section>
+
+  <section class="control-bar" aria-label="카테고리 및 검색">
+    <div class="cat-tabs" role="group" aria-label="카테고리 필터">
+      <button type="button" class="cat-tab" data-cat="전체" aria-pressed="true">전체 (23)</button>
+      <button type="button" class="cat-tab" data-cat="웹·대시보드" aria-pressed="false">웹·대시보드 (7)</button>
+      <button type="button" class="cat-tab" data-cat="외주·디자인" aria-pressed="false">외주·디자인 (7)</button>
+      <button type="button" class="cat-tab" data-cat="구직·지원" aria-pressed="false">구직·지원 (3)</button>
+      <button type="button" class="cat-tab" data-cat="운영·생활" aria-pressed="false">운영·생활 (6)</button>
+    </div>
+    <div class="search-box">
+      <input type="search" id="searchInput" class="search-input" placeholder="제목 또는 다음 할 일 검색" aria-label="제목 또는 다음 할 일 검색">
+      <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기">×</button>
+    </div>
+  </section>
+
+  <div class="list-header">
+    <span id="resultCount">표시 중: 23건</span>
+    <span id="filterSummary">필터: 전체 카테고리 · 전체 상태</span>
+  </div>
+
+  <main id="cardGrid" class="grid" aria-live="polite"></main>
+</div>
+
+<div id="drawerBackdrop" class="drawer-backdrop"></div>
+<aside id="detailDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div id="drawerGrip" class="drawer-grip-zone">
+    <div class="swipe-hint">
+      <span class="grip-bar" aria-hidden="true"></span>
+      <span id="swipeGuideText">오른쪽으로 밀어서 닫기</span>
+    </div>
+    <button type="button" id="drawerCloseBtn" class="drawer-close-btn" aria-label="상세 패널 닫기">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-footer">
+    <button type="button" id="prevItemBtn" class="drawer-nav-btn" aria-label="이전 항목">◀</button>
+    <button type="button" id="nextItemBtn" class="drawer-nav-btn" aria-label="다음 항목">▶</button>
+    <a id="drawerOpenLink" class="drawer-open-link" href="#" target="_blank" rel="noopener noreferrer">바로 열기</a>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const INITIAL_TASKS = [
+    { id: 1, category: "웹·대시보드", title: "뉴랑 메인 허브", status: "완료", date: "12-11", summary: "사이트 8곳 목록.", next: "새 사이트 생기면 목록 추가.", decision: false, url: "https://newrangx.github.io/" },
+    { id: 2, category: "웹·대시보드", title: "인사이트 허브", status: "완료", date: "12-10", summary: "AI·디자인·마케팅 소식 주제별 수집.", next: "주제·소스 추가.", decision: false, url: "https://newrangx.github.io/insight-hub/" },
+    { id: 3, category: "웹·대시보드", title: "북마크 보드", status: "완료", date: "12-11", summary: "인스타 2계정·X·스레드·텔레그램 163건 위젯 정리.", next: "새 저장 글 동기화.", decision: false, url: "https://newrangx.github.io/bookmark-dashboard/" },
+    { id: 4, category: "웹·대시보드", title: "PC 업무 대시보드", status: "완료", date: "12-09", summary: "매출·재고·구직 현황 통합(v2).", next: "매출·재고 갱신.", decision: false, url: "https://newrangx.github.io/ops-dashboard/" },
+    { id: 5, category: "웹·대시보드", title: "취업 에이전트 대시보드", status: "컨펌 대기", date: "12-11", summary: "3안(제미나이·뮤즈·피클) 배포 완료.", next: "기준안 1개 선택(내 결정).", decision: true, url: "https://newrangx.github.io/job-agent-dashboard/" },
+    { id: 6, category: "웹·대시보드", title: "글반장 문장 아카이브", status: "진행 중", date: "12-09", summary: "2,898문장 공개 운영.", next: "신규 197선 DB 반영 범위·커스텀 도메인 결정(내 결정).", decision: true, url: "https://newrangx.github.io/banjang/" },
+    { id: 7, category: "웹·대시보드", title: "100일 실행 루틴", status: "진행 중", date: "12-11", summary: "D19, 매일 3블록 체크.", next: "오늘 3블록 체크·저장소 이관 결정(내 결정).", decision: true, url: "https://newrangx.github.io/banjang/routine/" },
+
+    { id: 8, category: "외주·디자인", title: "한국청소년정책연구원(NYPI) 기획예산처 발표 PPT", status: "진행 중", date: "12-09", summary: "검토완료본(v1.0) 받음.", next: "깨진 이미지 수정 착수 회신.", decision: false, url: "https://drive.google.com/drive/folders/17R4wfQHjjRrkPLH3UpPJkvU8CADKqxzM" },
+    { id: 9, category: "외주·디자인", title: "경원사회복지회 카드뉴스1", status: "마감", date: "11-30", summary: "10장 납품·세금계산서 발행.", next: "입금 확인.", decision: false, url: "https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC" },
+    { id: 10, category: "외주·디자인", title: "경원사회복지회 카드뉴스2", status: "마감", date: "12-09", summary: "5차 업그레이드 3종(30장) 전달.", next: "베이스 1종 선택·p.8 표기 확인(내 결정).", decision: true, url: "https://drive.google.com/drive/folders/1W4jKMBS4juKR1yISd27jWIN5EWhTtY5u" },
+    { id: 11, category: "외주·디자인", title: "네이버웹툰 PPT 외주(최지붕 님)", status: "진행 중", date: "12-09", summary: "발송용 pptx 수령.", next: "지급 일정 회신 요청.", decision: false, url: "https://drive.google.com/file/d/1wb2647WRQzx-hZRMdhZgzmmAlJ77eQzL/view" },
+    { id: 12, category: "외주·디자인", title: "주방 웰스토리 안내문 3종", status: "완료", date: "12-10", summary: "A4 가로 PNG 3·PDF 4.", next: "인쇄할 안 1종 채택(내 결정).", decision: true, url: "https://drive.google.com/drive/folders/1BVTvugouKrI60-VBpYm8cuXA2OZURW7i" },
+    { id: 13, category: "외주·디자인", title: "전교부회장 포스터·사진 보정", status: "컨펌 대기", date: "12-02", summary: "포스터 3종·사진 보정 2안.", next: "최종안 선택(내 결정).", decision: true, url: "https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC" },
+    { id: 14, category: "외주·디자인", title: "연희김치 POP 3×3", status: "마감", date: "12-03", summary: "9종 제작, 미채택.", next: "레퍼런스 필체 받으면 재제작(내 결정).", decision: true, url: "https://drive.google.com/file/d/1s7LmOSWYW1IhqUCMkNJGai9R2DWk4yyR/view" },
+
+    { id: 15, category: "구직·지원", title: "한화시스템(방산) 1차 PT 면접", status: "진행 중", date: "12-09", summary: "서류 합격, 5분·5장 PDF.", next: "마이페이지 일자·장소 확인 후 PT 구성, 서약서 D-2 제출(내 결정).", decision: true, url: "https://drive.google.com/file/d/1Ju1vp5ByFbEUe6MnzeiGcqILaqGr2H96/view" },
+    { id: 16, category: "구직·지원", title: "김앤장", status: "진행 중", date: "12-05", summary: "접수 완료, 결과 대기.", next: "서류 결과 확인.", decision: false, url: "https://drive.google.com/file/d/1xZmmkHaHQc9OwSZHhTCbqeHQeH76uSZh/view" },
+    { id: 17, category: "구직·지원", title: "경품·설문 응모 3건", status: "완료", date: "11-17", summary: "정부24 조회·설문 응모.", next: "당첨 안내만 확인.", decision: false, url: "https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC" },
+
+    { id: 18, category: "운영·생활", title: "건강보험료 소득 감소 조정", status: "진행 중", date: "11-30", summary: "12-10 접수 시한 지남.", next: "공단 접수 결과·해촉증명서 확인.", decision: false, url: "https://www.nhis.or.kr/" },
+    { id: 19, category: "운영·생활", title: "뉴랑마켓 상세페이지 3종", status: "완료", date: "11-28", summary: "자석상장·핀버튼·포토마그넷.", next: "판매자센터 수정 반영.", decision: false, url: "https://drive.google.com/drive/folders/1Ktn5NFqGfgYfBXLK8JfqqrL3KmEwsL_Q" },
+    { id: 20, category: "운영·생활", title: "착한택배(굿스플로) 계정", status: "진행 중", date: "12-07", summary: "계정 발급.", next: "첫 접속·임시 비밀번호 변경(내 결정).", decision: true, url: "https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC" },
+    { id: 21, category: "운영·생활", title: "메일 통합(hi@newr.kr·네이버 IMAP)", status: "진행 중", date: "12-05", summary: "Gmail 라벨 149건 정리.", next: "폰 Gmail 앱에 네이버 계정 등록(내 단계).", decision: false, url: "https://mail.google.com/" },
+    { id: 22, category: "운영·생활", title: "기업인증·성남시 등록", status: "컨펌 대기", date: "11-28", summary: "1인·여성기업 인증 5종 경로 정리.", next: "어느 인증부터 진행할지 선택(내 결정).", decision: true, url: "https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC" },
+    { id: 23, category: "운영·생활", title: "텔레그램 링크 79건 정리", status: "완료", date: "12-11", summary: "보드 반영 링크 79건 삭제, 메모 31건 보존.", next: "없음.", decision: false, url: "https://newrangx.github.io/bookmark-dashboard/" }
+  ];
+
+  const STATUS_ORDER = ["컨펌 대기", "진행 중", "완료", "마감"];
+  const STORAGE_KEY = "pickle_ops_tasks_v1";
+  const THEME_KEY = "pickle_ops_theme_v1";
+
+  let tasks = loadTasks();
+  let state = {
+    category: "전체",
+    status: "전체",
+    decisionOnly: false,
+    query: "",
+    activeId: null
+  };
+
+  function loadTasks() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === INITIAL_TASKS.length) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return INITIAL_TASKS.map(t => ({ ...t }));
+  }
+
+  function saveTasks() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (_) {}
+  }
+
+  function statusClass(status) {
+    return "st-" + status.replace(/\s+/g, "");
+  }
+
+  function nextStatusOf(current) {
+    const idx = STATUS_ORDER.indexOf(current);
+    return STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getFilteredTasks() {
+    const q = state.query.trim().toLowerCase();
+    return tasks.filter(t => {
+      if (state.category !== "전체" && t.category !== state.category) return false;
+      if (state.status !== "전체" && t.status !== state.status) return false;
+      if (state.decisionOnly && !t.decision) return false;
+      if (q) {
+        const hay = (t.title + " " + t.next + " " + t.summary).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateCounts() {
+    document.getElementById("cnt-전체").textContent = tasks.length;
+    STATUS_ORDER.forEach(st => {
+      const el = document.getElementById("cnt-" + st);
+      if (el) el.textContent = tasks.filter(t => t.status === st).length;
+    });
+  }
+
+  function render() {
+    updateCounts();
+    const list = getFilteredTasks();
+    const grid = document.getElementById("cardGrid");
+    document.getElementById("resultCount").textContent = `표시 중: ${list.length}건`;
+
+    const parts = [
+      `카테고리: ${state.category}`,
+      `상태: ${state.status}`
+    ];
+    if (state.decisionOnly) parts.push("내 결정 필요만");
+    if (state.query.trim()) parts.push(`검색: "${state.query.trim()}"`);
+    document.getElementById("filterSummary").textContent = parts.join(" · ");
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="empty-state">조건에 맞는 작업이 없습니다. 상단 필터나 검색어를 조정해 주세요.</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(t => `
+      <article class="card" tabindex="0" role="button" data-id="${t.id}" aria-label="${escapeHtml(t.title)} 상세 열기">
+        <div>
+          <div class="card-top">
+            <div class="badges">
+              <span class="badge ${statusClass(t.status)}">${escapeHtml(t.status)}</span>
+              <span class="badge badge-cat">${escapeHtml(t.category)}</span>
+              ${t.decision ? `<span class="badge badge-dec">내 결정</span>` : ""}
+            </div>
+            <span class="card-date">갱신 ${escapeHtml(t.date)}</span>
+          </div>
+          <h2 class="card-title" style="margin-top:12px;">${escapeHtml(t.title)}</h2>
+          <p class="card-summary" style="margin-top:6px;">${escapeHtml(t.summary)}</p>
+        </div>
+
+        <div>
+          <div class="card-next"><strong>다음</strong>${escapeHtml(t.next)}</div>
+          <div class="card-actions">
+            <button type="button" class="quick-status-btn" data-action="cycle" data-id="${t.id}">
+              상태 전환 → ${escapeHtml(nextStatusOf(t.status))}
+            </button>
+            <a class="card-link" href="${escapeHtml(t.url)}" target="_blank" rel="noopener noreferrer" data-action="link">바로 열기 ↗</a>
+          </div>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  /* 드로어 제어 */
+  const drawer = document.getElementById("detailDrawer");
+  const backdrop = document.getElementById("drawerBackdrop");
+  const drawerBody = document.getElementById("drawerBody");
+  const drawerOpenLink = document.getElementById("drawerOpenLink");
+
+  function openDrawer(id) {
+    const item = tasks.find(t => t.id === id);
+    if (!item) return;
+    state.activeId = id;
+    renderDrawerContent(item);
+    drawer.style.transform = "";
+    drawer.classList.add("open");
+    drawer.setAttribute("aria-hidden", "false");
+    backdrop.classList.add("open");
+    document.body.style.overflow = "hidden";
+    updateSwipeGuideText();
+  }
+
+  function closeDrawer() {
+    state.activeId = null;
+    drawer.classList.remove("open", "dragging");
+    drawer.style.transform = "";
+    drawer.setAttribute("aria-hidden", "true");
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  function renderDrawerContent(item) {
+    const statusButtons = STATUS_ORDER.map(st => `
+      <button type="button" class="status-switch-btn" data-set-status="${st}" aria-pressed="${item.status === st}">
+        ${st}
+      </button>
+    `).join("");
+
+    drawerBody.innerHTML = `
+      <div>
+        <div class="badges" style="margin-bottom:12px;">
+          <span class="badge ${statusClass(item.status)}">${escapeHtml(item.status)}</span>
+          <span class="badge badge-cat">${escapeHtml(item.category)}</span>
+          ${item.decision ? `<span class="badge badge-dec">내 결정 필요</span>` : `<span class="badge badge-cat">피클·대기 진행</span>`}
+        </div>
+        <h2 id="drawerTitle" class="drawer-title">${escapeHtml(item.title)}</h2>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-row">
+          <span>현재 상태</span>
+          <span>${escapeHtml(item.status)}</span>
+        </div>
+        <div class="detail-row">
+          <span>최근 업데이트</span>
+          <span>2026-${escapeHtml(item.date)}</span>
+        </div>
+        <div class="detail-row">
+          <span>내 결정 필요 여부</span>
+          <span>${item.decision ? "예 (내 결정 필요)" : "아니오"}</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">진행 현황 요약</div>
+        <div class="detail-text">${escapeHtml(item.summary)}</div>
+      </div>
+
+      <div>
+        <div class="section-label">다음 할 일</div>
+        <div class="detail-text">${escapeHtml(item.next)}</div>
+      </div>
+
+      <div>
+        <div class="section-label">상태 즉시 변경</div>
+        <div class="status-switch-group">${statusButtons}</div>
+      </div>
+    `;
+
+    drawerOpenLink.href = item.url;
+  }
+
+  function stepDrawerItem(delta) {
+    if (state.activeId == null) return;
+    const list = getFilteredTasks();
+    if (list.length === 0) return;
+    const idx = list.findIndex(t => t.id === state.activeId);
+    const nextIdx = idx === -1 ? 0 : (idx + delta + list.length) % list.length;
+    openDrawer(list[nextIdx].id);
+  }
+
+  /* 스와이프 닫기 (PC: 오른쪽 드래그, 모바일 <=640px: 아래쪽 드래그) */
+  function isMobileSheet() {
+    return window.matchMedia("(max-width: 640px)").matches;
+  }
+
+  function updateSwipeGuideText() {
+    const el = document.getElementById("swipeGuideText");
+    el.textContent = isMobileSheet() ? "아래로 당겨서 닫기" : "오른쪽으로 밀어서 닫기";
+  }
+
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragDelta = 0;
+  let isDragging = false;
+  let dragStartTime = 0;
+
+  function onPointerDown(e) {
+    if (!drawer.classList.contains("open")) return;
+    if (e.target.closest("button, a, input")) return;
+    // 본문이 위쪽에 닿아 있지 않으면 모바일 하단 스와이프 방지
+    if (isMobileSheet() && drawerBody.scrollTop > 0 && e.target.closest(".drawer-body")) return;
+
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragDelta = 0;
+    dragStartTime = Date.now();
+    drawer.classList.add("dragging");
+  }
+
+  function onPointerMove(e) {
+    if (!isDragging) return;
+    const dx = e.clientX - dragStartX;
+    const dy = e.clientY - dragStartY;
+
+    if (isMobileSheet()) {
+      if (dy > 0 && Math.abs(dy) > Math.abs(dx)) {
+        dragDelta = dy;
+        drawer.style.transform = `translateY(${dy}px)`;
+      }
+    } else {
+      if (dx > 0 && Math.abs(dx) > Math.abs(dy)) {
+        dragDelta = dx;
+        drawer.style.transform = `translateX(${dx}px)`;
+      }
+    }
+  }
+
+  function onPointerUp() {
+    if (!isDragging) return;
+    isDragging = false;
+    drawer.classList.remove("dragging");
+    const elapsed = Math.max(1, Date.now() - dragStartTime);
+    const velocity = dragDelta / elapsed;
+
+    if (dragDelta > 95 || (dragDelta > 40 && velocity > 0.45)) {
+      closeDrawer();
+    } else {
+      drawer.style.transform = "";
+    }
+    dragDelta = 0;
+  }
+
+  drawer.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointermove", onPointerMove);
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
+  window.addEventListener("resize", updateSwipeGuideText);
+
+  /* 이벤트 위임 */
+  document.getElementById("cardGrid").addEventListener("click", e => {
+    if (e.target.closest('[data-action="link"]')) return;
+
+    const cycleBtn = e.target.closest('[data-action="cycle"]');
+    if (cycleBtn) {
+      e.stopPropagation();
+      const id = Number(cycleBtn.dataset.id);
+      const item = tasks.find(t => t.id === id);
+      if (item) {
+        item.status = nextStatusOf(item.status);
+        saveTasks();
+        render();
+      }
+      return;
+    }
+
+    const card = e.target.closest(".card");
+    if (card) {
+      openDrawer(Number(card.dataset.id));
+    }
+  });
+
+  document.getElementById("cardGrid").addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") {
+      const card = e.target.closest(".card");
+      if (card && e.target === card) {
+        e.preventDefault();
+        openDrawer(Number(card.dataset.id));
+      }
+    }
+  });
+
+  drawerBody.addEventListener("click", e => {
+    const stBtn = e.target.closest("[data-set-status]");
+    if (stBtn && state.activeId != null) {
+      const item = tasks.find(t => t.id === state.activeId);
+      if (item) {
+        item.status = stBtn.dataset.setStatus;
+        saveTasks();
+        render();
+        renderDrawerContent(item);
+      }
+    }
+  });
+
+  document.querySelectorAll(".stat-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.status = btn.dataset.status;
+      document.querySelectorAll(".stat-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      render();
+    });
+  });
+
+  document.querySelectorAll(".cat-tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.category = btn.dataset.cat;
+      document.querySelectorAll(".cat-tab").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+      render();
+    });
+  });
+
+  const decisionBtn = document.getElementById("decisionFilterBtn");
+  decisionBtn.addEventListener("click", () => {
+    state.decisionOnly = !state.decisionOnly;
+    decisionBtn.setAttribute("aria-pressed", String(state.decisionOnly));
+    render();
+  });
+
+  const searchInput = document.getElementById("searchInput");
+  const searchClear = document.getElementById("searchClear");
+  searchInput.addEventListener("input", () => {
+    state.query = searchInput.value;
+    searchClear.classList.toggle("visible", state.query.length > 0);
+    render();
+  });
+
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    state.query = "";
+    searchClear.classList.remove("visible");
+    searchInput.focus();
+    render();
+  });
+
+  document.getElementById("drawerCloseBtn").addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+  document.getElementById("prevItemBtn").addEventListener("click", () => stepDrawerItem(-1));
+  document.getElementById("nextItemBtn").addEventListener("click", () => stepDrawerItem(1));
+
+  window.addEventListener("keydown", e => {
+    if (!drawer.classList.contains("open")) return;
+    if (e.key === "Escape") closeDrawer();
+    if (e.key === "ArrowLeft") stepDrawerItem(-1);
+    if (e.key === "ArrowRight") stepDrawerItem(1);
+  });
+
+  /* 테마 전환 */
+  const themeBtn = document.getElementById("themeBtn");
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "dark" ? "라이트 모드" : "다크 모드";
+    try { localStorage.setItem(THEME_KEY, theme); } catch (_) {}
+  }
+
+  const savedTheme = (() => {
+    try { return localStorage.getItem(THEME_KEY); } catch (_) { return null; }
+  })();
+  applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+  themeBtn.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
+
+  /* 원본 초기화 */
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    tasks = INITIAL_TASKS.map(t => ({ ...t }));
+    saveTasks();
+    render();
+    if (state.activeId != null) {
+      const current = tasks.find(t => t.id === state.activeId);
+      if (current) renderDrawerContent(current);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

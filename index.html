@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피클 요청·진행 보드 — 3안 비교</title>
+<meta name="description" content="제미나이·뮤즈·피클이 각각 설계한 피클 작업·요청 대시보드 3안을 나란히 열어 비교하는 런처.">
+<meta name="theme-color" content="#F5F6F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
+<style>
+  :root{
+    --bg:#F5F6F7; --panel:#fff; --line:#E2E5E8; --txt:#15191C; --dim:#5B666E; --dim2:#8A959C;
+    --a:#111; --b:#CDE6FF; --c:#FFE3C2;
+  }
+  html[data-theme="dark"]{ --bg:#101214; --panel:#171B1E; --line:#2A3035; --txt:#E9EDEF; --dim:#A1ABB2; --dim2:#737E85; --a:#EDF1F3; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-size:16px;line-height:1.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+  h1{font-size:24px;margin:0;letter-spacing:-.3px}
+  .sub{color:var(--dim);font-size:14px;margin-top:3px}
+  .grow{flex:1}
+  .iconbtn{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font-size:16px;cursor:pointer}
+  .lede{margin:14px 0 22px;color:var(--dim);font-size:15px;max-width:820px}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .card .top{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+  .who{font-size:12.5px;font-weight:800;letter-spacing:.08em;color:var(--dim2);text-transform:uppercase}
+  .card h2{font-size:19px;margin:6px 0 4px}
+  .card p{margin:0;color:var(--dim);font-size:14px}
+  .shot{display:block;background:#EEE;aspect-ratio:16/10;object-fit:cover;object-position:top center;width:100%}
+  .body{padding:14px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+  .kv{font-size:14px;color:var(--dim);margin:0}
+  .kv b{color:var(--txt)}
+  .open{margin-top:auto;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:800;font-size:16px;background:var(--a);color:var(--bg);border:1px solid var(--a)}
+  .open.alt{position:relative}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .notes{margin-top:26px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .note h3{margin:0 0 8px;font-size:16px}
+  .note ul{margin:0;padding-left:18px;color:var(--dim);font-size:14.5px}
+  .note li{margin:5px 0}
+  .note li b{color:var(--txt)}
+  footer{margin-top:24px;color:var(--dim2);font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
+  @media (max-width:900px){ .cards{grid-template-columns:1fr} .notes{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>피클 요청·진행 보드 — 3안 비교</h1>
+      <div class="sub">같은 데이터(2026-12-11 · 23건)로 만든 세 가지 설계. 열어 보고 기준안을 고르면 됩니다.</div>
+    </div>
+    <div class="grow"></div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="테마 전환" title="라이트 / 다크">◐</button>
+  </header>
+
+  <p class="lede">세 안 모두 상세 패널 스와이프 닫기·큰 글씨·라이트/다크·외부 요청 없음·민감정보 없음 조건을 지켰습니다. 차이는 <b>첫 화면에서 무엇을 먼저 보게 하는가</b>입니다.</p>
+
+  <section class="cards">
+    <article class="card">
+      <div class="top">
+        <div class="who">Gemini</div>
+        <h2>KPI · 파이프라인형</h2>
+        <p>요약 숫자를 먼저, 목록은 표로 훑는 무난한 업무 화면</p>
+      </div>
+      <img class="shot" src="preview/gemini-1440.png" alt="제미나이 안 1440px 화면" loading="lazy">
+      <div class="body">
+        <div class="tags"><span class="tag">상단 KPI</span><span class="tag">표 목록</span><span class="tag">우측 드로어</span></div>
+        <p class="kv"><b>강점</b> · 정보 밀도와 스캔 속도</p>
+        <a class="open" href="./gemini.html">제미나이 안 열기 →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="who">Muse</div>
+        <h2>카드 · 큰 글씨형</h2>
+        <p>읽기 편한 카드 중심, 상태를 색으로 크게 구분</p>
+      </div>
+      <img class="shot" src="preview/muse-1440.png" alt="뮤즈 안 1440px 화면" loading="lazy">
+      <div class="body">
+        <div class="tags"><span class="tag">카드 그리드</span><span class="tag">큰 글씨</span><span class="tag">하단 시트</span></div>
+        <p class="kv"><b>강점</b> · 처음 보는 사람도 바로 이해</p>
+        <a class="open" href="./muse.html">뮤즈 안 열기 →</a>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="top">
+        <div class="who">Pickle</div>
+        <h2>결정 큐 · 관제형</h2>
+        <p>“내가 결정할 것”을 왼쪽에 고정하고 나머지는 표로</p>
+      </div>
+      <img class="shot" src="preview/pickle-1440.png" alt="피클 안 1440px 화면" loading="lazy">
+      <div class="body">
+        <div class="tags"><span class="tag">결정 큐</span><span class="tag">표</span><span class="tag">하단 시트</span></div>
+        <p class="kv"><b>강점</b> · 결정·다음 행동 중심</p>
+        <a class="open" href="./pickle.html">피클 안 열기 →</a>
+      </div>
+    </article>
+  </section>
+
+  <section class="notes">
+    <div class="note">
+      <h3>어느 안을 기준으로 잡을까</h3>
+      <ul>
+        <li><b>빠른 훑기</b> → 제미나이 (숫자·표)</li>
+        <li><b>큰 글씨·단순한 읽기</b> → 뮤즈 (카드)</li>
+        <li><b>결정할 것부터 처리</b> → 피클 (결정 큐)</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>공통으로 지킨 것</h3>
+      <ul>
+        <li>상세 패널은 <b>스와이프로 닫기</b>, ✕는 보조</li>
+        <li>버튼 44~52px, 본문 15~17px</li>
+        <li>라이트/다크, PC 1280~1440 + 모바일</li>
+        <li>외부 CDN·웹폰트 요청 없음, 민감정보 없음</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <span>데이터: MEMORY.md · 드라이브 ‘20 피클 리포트’ · 라이브 URL</span>
+    <a href="https://newrangx.github.io/" style="color:inherit">← 뉴랑 메인 허브</a>
+  </footer>
+</div>
+
+<script>
+(function(){
+  var K='pwb-theme';
+  var r=document.documentElement;
+  var s=null; try{ s=localStorage.getItem(K); }catch(e){}
+  var dark = s ? s==='dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  r.dataset.theme = dark ? 'dark' : 'light';
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var next = r.dataset.theme==='dark' ? 'light' : 'dark';
+    r.dataset.theme = next;
+    try{ localStorage.setItem(K,next); }catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
