@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>피클 작업·요청 대시보드</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef0f3; --panel:#ffffff; --panel2:#f6f7f9; --ink:#15181e; --sub:#4b5563; --faint:#6b7280;
+  --line:#d8dde5; --accent:#0f5e63; --accent-ink:#ffffff; --focus:#0b6bcb;
+  --wait:#9a5b00; --wait-bg:#fdf0d5; --doing:#1456a0; --doing-bg:#e1edfb;
+  --done:#146c43; --done-bg:#ddf2e5; --closed:#5b6472; --closed-bg:#e6e9ee;
+  --decide:#8a2d1d; --decide-bg:#fbe7e0; --shadow:0 18px 50px rgba(15,23,42,.22);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101318; --panel:#1a1f27; --panel2:#222933; --ink:#f2f4f7; --sub:#c3cad4; --faint:#9aa5b3;
+    --line:#343d4a; --accent:#3fb3b8; --accent-ink:#06282b; --focus:#6cb6ff;
+    --wait:#ffc46b; --wait-bg:#3d2f10; --doing:#8fc1f5; --doing-bg:#173350;
+    --done:#7fd6a8; --done-bg:#123524; --closed:#b6bfca; --closed-bg:#2a313c;
+    --decide:#ffb59f; --decide-bg:#442116; --shadow:0 18px 50px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101318; --panel:#1a1f27; --panel2:#222933; --ink:#f2f4f7; --sub:#c3cad4; --faint:#9aa5b3;
+  --line:#343d4a; --accent:#3fb3b8; --accent-ink:#06282b; --focus:#6cb6ff;
+  --wait:#ffc46b; --wait-bg:#3d2f10; --doing:#8fc1f5; --doing-bg:#173350;
+  --done:#7fd6a8; --done-bg:#123524; --closed:#b6bfca; --closed-bg:#2a313c;
+  --decide:#ffb59f; --decide-bg:#442116; --shadow:0 18px 50px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  font-size:18px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ---------- 상단 바 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.topbar-in{max-width:1440px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.topbar h1{font-size:24px;line-height:1.25;margin:0;font-weight:800;letter-spacing:-.01em}
+.topbar .asof{color:var(--sub);font-size:16px;font-weight:600}
+.topbar .spacer{flex:1}
+.theme-btn{
+  min-height:52px;padding:0 20px;border:2px solid var(--line);border-radius:14px;background:var(--panel2);
+  font-size:17px;font-weight:700;display:inline-flex;align-items:center;gap:9px;
+}
+.theme-btn:hover{border-color:var(--accent)}
+
+/* ---------- 레이아웃 ---------- */
+.layout{
+  max-width:1440px;margin:0 auto;padding:24px;
+  display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start;
+}
+.side{position:sticky;top:96px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px}
+.card h2{font-size:17px;margin:0 0 14px;font-weight:800}
+.card h2 .hint{color:var(--faint);font-weight:600;font-size:15px}
+
+/* 상태 요약 = 상태 필터 */
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.status-btn{
+  min-height:76px;border:2px solid var(--line);border-radius:14px;background:var(--panel2);
+  padding:10px 14px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:1px;
+}
+.status-btn .n{font-size:30px;font-weight:800;line-height:1.1}
+.status-btn .t{font-size:16px;font-weight:700;color:var(--sub)}
+.status-btn[aria-pressed="true"]{border-color:var(--ink);background:var(--panel);box-shadow:inset 0 0 0 1px var(--ink)}
+.status-btn.s-wait .n{color:var(--wait)} .status-btn.s-doing .n{color:var(--doing)}
+.status-btn.s-done .n{color:var(--done)} .status-btn.s-closed .n{color:var(--closed)}
+
+/* 검색·필터 */
+.search{width:100%;min-height:56px;padding:0 16px;font-size:18px;border:2px solid var(--line);border-radius:14px;background:var(--panel2)}
+.search::placeholder{color:var(--faint)}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.chip{
+  min-height:50px;padding:0 17px;border:2px solid var(--line);border-radius:999px;background:var(--panel2);
+  font-size:17px;font-weight:700;
+}
+.chip .c{color:var(--faint);font-weight:700;margin-left:5px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.chip[aria-pressed="true"] .c{color:inherit;opacity:.75}
+.decide-toggle{
+  width:100%;min-height:56px;margin-top:14px;border:2px solid var(--decide);border-radius:14px;
+  background:var(--decide-bg);color:var(--decide);font-size:17px;font-weight:800;padding:0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+}
+.decide-toggle[aria-pressed="true"]{background:var(--decide);color:var(--panel)}
+
+/* 내 결정 대기열 */
+.queue{display:flex;flex-direction:column;gap:8px}
+.queue button{
+  min-height:52px;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel2);
+  padding:9px 14px;font-size:16px;font-weight:650;line-height:1.4;
+}
+.queue button:hover{border-color:var(--decide)}
+.queue button .q-date{color:var(--faint);font-weight:700;margin-right:8px;font-size:15px}
+
+.design-note{font-size:15.5px;color:var(--sub);line-height:1.65}
+.design-note summary{min-height:48px;display:flex;align-items:center;font-size:17px;font-weight:800;color:var(--ink);cursor:pointer}
+.design-note p{margin:6px 0}
+
+/* ---------- 목록 ---------- */
+.result-line{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:2px 2px 16px}
+.result-line .big{font-size:22px;font-weight:800}
+.result-line .cond{color:var(--sub);font-size:16px;font-weight:600}
+.reset-btn{min-height:48px;padding:0 18px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;font-size:16px;margin-left:auto}
+.group{margin-bottom:30px}
+.group>h2{font-size:20px;margin:0 2px 12px;font-weight:800}
+.group>h2 .gc{color:var(--faint);font-size:17px;margin-left:6px}
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 18px;cursor:pointer;text-align:left;width:100%;
+}
+.row:hover{border-color:var(--accent)}
+.row .meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pill{font-size:15px;font-weight:800;padding:4px 12px;border-radius:999px;line-height:1.45}
+.pill.wait{color:var(--wait);background:var(--wait-bg)}
+.pill.doing{color:var(--doing);background:var(--doing-bg)}
+.pill.done{color:var(--done);background:var(--done-bg)}
+.pill.closed{color:var(--closed);background:var(--closed-bg)}
+.pill.decide{color:var(--decide);background:var(--decide-bg)}
+.row .date{color:var(--faint);font-size:16px;font-weight:700}
+.row h3{font-size:21px;line-height:1.35;margin:2px 0 0;font-weight:800;letter-spacing:-.01em}
+.row .desc{color:var(--sub);font-size:17px;margin:0}
+.row .next{font-size:17px;margin:4px 0 0}
+.row .next b{color:var(--accent)}
+.row .open{align-self:center;min-height:58px;padding:0 20px;border-radius:14px;
+  background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;text-decoration:none;
+  display:inline-flex;align-items:center;white-space:nowrap;
+}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:18px;padding:44px 24px;text-align:center}
+.empty p{font-size:19px;font-weight:700;margin:0 0 18px}
+.empty button{min-height:56px;padding:0 26px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px}
+
+/* ---------- 상세 패널 ---------- */
+.scrim{
+  position:fixed;inset:0;background:rgba(10,14,20,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .22s;
+}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;z-index:50;background:var(--panel);color:var(--ink);box-shadow:var(--shadow);
+  top:0;right:0;height:100dvh;width:min(540px,100vw);
+  transform:translateX(105%);transition:transform .26s ease;
+  display:flex;flex-direction:column;touch-action:pan-y;overscroll-behavior:contain;
+}
+.drawer.on{transform:translateX(0)}
+.drawer.dragging{transition:none}
+.drawer[hidden]{display:none}
+.grab{padding:14px 0 4px;display:flex;justify-content:center;cursor:grab;flex:none;touch-action:none}
+.grab i{display:block;width:64px;height:7px;border-radius:99px;background:var(--line)}
+.drawer-head{padding:8px 24px 0;display:flex;align-items:flex-start;gap:14px;flex:none;touch-action:none;cursor:grab}
+.drawer-head .meta{display:flex;gap:9px;flex-wrap:wrap;align-items:center;flex:1;padding-top:8px}
+.close-btn{
+  width:58px;height:58px;flex:none;border:2px solid var(--line);border-radius:16px;background:var(--panel2);
+  font-size:26px;font-weight:700;line-height:1;
+}
+.drawer-body{overflow-y:auto;padding:14px 24px 24px;flex:1}
+.drawer-body h2{font-size:28px;line-height:1.3;margin:4px 0 10px;font-weight:800;letter-spacing:-.01em}
+.drawer-body .cat{color:var(--faint);font-weight:700;font-size:16px;margin:0}
+.fact{border-top:1px solid var(--line);padding:16px 0}
+.fact .k{font-size:15px;font-weight:800;color:var(--faint);margin:0 0 5px}
+.fact .v{font-size:19px;margin:0;line-height:1.55}
+.fact .v.next-v{font-weight:700}
+.swipe-hint{color:var(--faint);font-size:15.5px;font-weight:600;margin:2px 0 0}
+.drawer-foot{
+  flex:none;padding:16px 24px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-top:1px solid var(--line);background:var(--panel);
+  display:flex;flex-direction:column;gap:10px;
+}
+.open-big{
+  min-height:64px;border-radius:16px;background:var(--accent);color:var(--accent-ink);
+  display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;text-decoration:none;padding:0 20px;text-align:center;
+}
+.prevnext{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prevnext button{
+  min-height:56px;border:2px solid var(--line);border-radius:14px;background:var(--panel2);
+  font-size:17px;font-weight:750;padding:6px 12px;
+}
+.prevnext button:disabled{opacity:.38;cursor:default}
+
+/* ---------- 모바일 ---------- */
+@media (max-width:920px){
+  body{font-size:17px}
+  .topbar-in{padding:12px 16px}
+  .topbar h1{font-size:21px}
+  .layout{grid-template-columns:minmax(0,1fr);padding:16px;gap:16px}
+  .side{position:static}
+  .status-grid{grid-template-columns:repeat(4,1fr);gap:8px}
+  .status-btn{min-height:68px;padding:8px 6px;align-items:center;text-align:center}
+  .status-btn .n{font-size:25px}
+  .status-btn .t{font-size:14.5px}
+  .row{grid-template-columns:minmax(0,1fr);padding:16px}
+  .row .open{justify-self:stretch;justify-content:center;min-height:56px;margin-top:6px}
+  .row h3{font-size:20px}
+  .drawer{
+    top:auto;bottom:0;left:0;right:0;width:100%;height:min(88dvh,760px);
+    border-radius:24px 24px 0 0;transform:translateY(105%);
+  }
+  .drawer.on{transform:translateY(0)}
+  .drawer-body h2{font-size:25px}
+}
+@media (max-width:420px){
+  .status-grid{grid-template-columns:1fr 1fr}
+  .status-btn{align-items:flex-start;text-align:left;padding:10px 14px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <h1>피클 작업·요청</h1>
+    <span class="asof">2026-12-11 기준 · 23건</span>
+    <span class="spacer"></span>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="라이트·다크 모드 전환">◐ <span id="themeLabel">다크</span></button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <section class="card" aria-label="상태별 건수">
+      <h2>상태 <span class="hint">— 누르면 그 상태만 보기</span></h2>
+      <div class="status-grid" id="statusGrid"></div>
+    </section>
+
+    <section class="card" aria-label="검색과 분류">
+      <h2>찾기</h2>
+      <input class="search" id="search" type="search" placeholder="제목·다음 할 일 검색" aria-label="제목·다음 할 일 검색">
+      <div class="chips" id="catChips" role="group" aria-label="카테고리 필터"></div>
+      <button class="decide-toggle" id="decideToggle" type="button" aria-pressed="false">
+        <span>내 결정·단계 필요한 것만</span><span id="decideCount"></span>
+      </button>
+    </section>
+
+    <section class="card" aria-label="내 결정·단계 대기열">
+      <h2>내 결정·단계 대기열 <span class="hint" id="queueHint"></span></h2>
+      <div class="queue" id="queue"></div>
+    </section>
+
+    <section class="card design-note">
+      <details open>
+        <summary>설계 요약</summary>
+        <p>컨셉: 상태 숫자가 곧 필터인, 결정 대기열 우선 대시보드.</p>
+        <p>구조: 좌측 고정 패널(상태·검색·분류·결정 대기열) + 우측 분류별 목록. 모바일은 위에서 아래로 쌓인다.</p>
+        <p>색·타입: 시스템 폰트, 본문 18px·제목 21px, 상태 4색만 쓰고 장식색은 청록 1개.</p>
+        <p>차별점: &lsquo;내 결정&rsquo; 10건과 &lsquo;내 단계&rsquo; 1건을 대기열로 분리해 한 번에 열고, 상세에서 이전·다음 항목으로 끊김 없이 이동한다.</p>
+        <p>닫기: 패널을 오른쪽(PC)·아래(모바일)로 드래그. 큰 X는 보조.</p>
+      </details>
+    </section>
+  </aside>
+
+  <main>
+    <div class="result-line">
+      <span class="big" id="resultBig"></span>
+      <span class="cond" id="resultCond"></span>
+      <button class="reset-btn" id="resetBtn" type="button" hidden>필터 지우기</button>
+    </div>
+    <div id="list"></div>
+  </main>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<section class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" hidden>
+  <div class="grab" id="grab" aria-hidden="true"><i></i></div>
+  <div class="drawer-head" id="drawerHead">
+    <div class="meta" id="dMeta"></div>
+    <button class="close-btn" id="closeBtn" type="button" aria-label="상세 패널 닫기">✕</button>
+  </div>
+  <div class="drawer-body">
+    <p class="cat" id="dCat"></p>
+    <h2 id="dTitle"></h2>
+    <p class="swipe-hint" id="swipeHint"></p>
+    <div class="fact"><p class="k">지금 상태</p><p class="v" id="dDesc"></p></div>
+    <div class="fact"><p class="k">다음 할 일</p><p class="v next-v" id="dNext"></p></div>
+    <div class="fact"><p class="k">내 결정 필요</p><p class="v" id="dDecide"></p></div>
+    <div class="fact"><p class="k">최근 업데이트</p><p class="v" id="dDate"></p></div>
+  </div>
+  <div class="drawer-foot">
+    <a class="open-big" id="dOpen" href="#" target="_blank" rel="noopener">바로 열기 ↗</a>
+    <div class="prevnext">
+      <button type="button" id="prevBtn">← 이전 항목</button>
+      <button type="button" id="nextBtn">다음 항목 →</button>
+    </div>
+  </div>
+</section>
+
+<script>
+var CATS = ["웹·대시보드", "외주·디자인", "구직·지원", "운영·생활"];
+var STATUSES = ["컨펌 대기", "진행 중", "완료", "마감"];
+var SCLASS = {"컨펌 대기":"wait", "진행 중":"doing", "완료":"done", "마감":"closed"};
+
+/* d: 내 결정/내 단계 라벨 (없으면 "") */
+var ITEMS = [
+ {id:1, cat:0, title:"뉴랑 메인 허브", status:"완료", date:"12-11", desc:"사이트 8곳 목록", next:"새 사이트 생기면 목록 추가", d:"", url:"https://newrangx.github.io/"},
+ {id:2, cat:0, title:"인사이트 허브", status:"완료", date:"12-10", desc:"AI·디자인·마케팅 소식 주제별 수집", next:"주제·소스 추가", d:"", url:"https://newrangx.github.io/insight-hub/"},
+ {id:3, cat:0, title:"북마크 보드", status:"완료", date:"12-11", desc:"인스타 2계정·X·스레드·텔레그램 163건 위젯 정리", next:"새 저장 글 동기화", d:"", url:"https://newrangx.github.io/bookmark-dashboard/"},
+ {id:4, cat:0, title:"PC 업무 대시보드", status:"완료", date:"12-09", desc:"매출·재고·구직 현황 통합(v2)", next:"매출·재고 갱신", d:"", url:"https://newrangx.github.io/ops-dashboard/"},
+ {id:5, cat:0, title:"취업 에이전트 대시보드", status:"컨펌 대기", date:"12-11", desc:"3안 배포 완료", next:"기준안 1개 선택", d:"내 결정", url:"https://newrangx.github.io/job-agent-dashboard/"},
+ {id:6, cat:0, title:"글반장 문장 아카이브", status:"진행 중", date:"12-09", desc:"2,898문장 공개 운영", next:"197선 DB 반영 범위·도메인 결정", d:"내 결정", url:"https://newrangx.github.io/banjang/"},
+ {id:7, cat:0, title:"100일 실행 루틴", status:"진행 중", date:"12-11", desc:"D19, 매일 3블록 체크", next:"오늘 3블록 체크·저장소 이관 결정", d:"내 결정", url:"https://newrangx.github.io/banjang/routine/"},
+ {id:8, cat:1, title:"한국청소년정책연구원(NYPI) 기획예산처 발표 PPT", status:"진행 중", date:"12-09", desc:"검토완료본(v1.0) 받음", next:"깨진 이미지 수정 착수 회신", d:"", url:"https://drive.google.com/drive/folders/17R4wfQHjjRrkPLH3UpPJkvU8CADKqxzM"},
+ {id:9, cat:1, title:"경원사회복지회 카드뉴스1", status:"마감", date:"11-30", desc:"10장 납품·세금계산서 발행", next:"입금 확인", d:"", url:"https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC"},
+ {id:10, cat:1, title:"경원사회복지회 카드뉴스2", status:"마감", date:"12-09", desc:"5차 업그레이드 3종(30장) 전달", next:"베이스 1종 선택·p.8 표기 확인", d:"내 결정", url:"https://drive.google.com/drive/folders/1W4jKMBS4juKR1yISd27jWIN5EWhTtY5u"},
+ {id:11, cat:1, title:"네이버웹툰 PPT 외주(최지붕 님)", status:"진행 중", date:"12-09", desc:"발송용 pptx 수령", next:"지급 일정 회신 요청", d:"", url:"https://drive.google.com/file/d/1wb2647WRQzx-hZRMdhZgzmmAlJ77eQzL/view"},
+ {id:12, cat:1, title:"주방 웰스토리 안내문 3종", status:"완료", date:"12-10", desc:"A4 가로 PNG 3·PDF 4", next:"인쇄할 안 1종 채택", d:"내 결정", url:"https://drive.google.com/drive/folders/1BVTvugouKrI60-VBpYm8cuXA2OZURW7i"},
+ {id:13, cat:1, title:"전교부회장 포스터·사진 보정", status:"컨펌 대기", date:"12-02", desc:"포스터 3종·사진 보정 2안", next:"최종안 선택", d:"내 결정", url:"https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC"},
+ {id:14, cat:1, title:"연희김치 POP 3×3", status:"마감", date:"12-03", desc:"9종 제작, 미채택", next:"레퍼런스 필체 받으면 재제작", d:"내 결정", url:"https://drive.google.com/file/d/1s7LmOSWYW1IhqUCMkNJGai9R2DWk4yyR/view"},
+ {id:15, cat:2, title:"한화시스템(방산) 1차 PT 면접", status:"진행 중", date:"12-09", desc:"서류 합격, 5분·5장 PDF", next:"마이페이지 일자·장소 확인 후 PT 구성, 서약서 D-2 제출", d:"내 결정", url:"https://drive.google.com/file/d/1Ju1vp5ByFbEUe6MnzeiGcqILaqGr2H96/view"},
+ {id:16, cat:2, title:"김앤장", status:"진행 중", date:"12-05", desc:"접수 완료, 결과 대기", next:"서류 결과 확인", d:"", url:"https://drive.google.com/file/d/1xZmmkHaHQc9OwSZHhTCbqeHQeH76uSZh/view"},
+ {id:17, cat:2, title:"경품·설문 응모 3건", status:"완료", date:"11-17", desc:"정부24 조회·설문 응모", next:"당첨 안내만 확인", d:"", url:"https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC"},
+ {id:18, cat:3, title:"건강보험료 소득 감소 조정", status:"진행 중", date:"11-30", desc:"12-10 접수 시한 지남", next:"공단 접수 결과·해촉증명서 확인", d:"", url:"https://www.nhis.or.kr/"},
+ {id:19, cat:3, title:"뉴랑마켓 상세페이지 3종", status:"완료", date:"11-28", desc:"자석상장·핀버튼·포토마그넷", next:"판매자센터 수정 반영", d:"", url:"https://drive.google.com/drive/folders/1Ktn5NFqGfgYfBXLK8JfqqrL3KmEwsL_Q"},
+ {id:20, cat:3, title:"착한택배(굿스플로) 계정", status:"진행 중", date:"12-07", desc:"계정 발급", next:"첫 접속·임시 비밀번호 변경", d:"내 결정", url:"https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC"},
+ {id:21, cat:3, title:"메일 통합(hi@newr.kr·네이버 IMAP)", status:"진행 중", date:"12-05", desc:"Gmail 라벨 149건 정리", next:"폰 Gmail 앱에 네이버 계정 등록", d:"내 단계", url:"https://mail.google.com/"},
+ {id:22, cat:3, title:"기업인증·성남시 등록", status:"컨펌 대기", date:"11-28", desc:"1인·여성기업 인증 5종 경로 정리", next:"어느 인증부터 진행할지 선택", d:"내 결정", url:"https://drive.google.com/drive/folders/1xVMkZa2Zs7Vic_3lbjiHxDe5PleJ0aYC"},
+ {id:23, cat:3, title:"텔레그램 링크 79건 정리", status:"완료", date:"12-11", desc:"보드 반영 링크 79건 삭제, 메모 31건 보존", next:"없음", d:"", url:"https://newrangx.github.io/bookmark-dashboard/"}
+];
+
+var state = {cat:-1, status:"", decideOnly:false, q:""};
+var visible = ITEMS.slice();
+var currentId = null;
+
+function $(id){return document.getElementById(id);}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function countBy(fn){var n=0;ITEMS.forEach(function(it){if(fn(it))n++;});return n;}
+
+/* ----- 좌측 패널 구성 ----- */
+function buildSide(){
+  var sg = $("statusGrid");
+  STATUSES.forEach(function(s){
+    var b=document.createElement("button");
+    b.type="button"; b.className="status-btn s-"+SCLASS[s];
+    b.setAttribute("aria-pressed","false"); b.dataset.status=s;
+    b.innerHTML='<span class="n">'+countBy(function(it){return it.status===s;})+'</span><span class="t">'+s+'</span>';
+    b.addEventListener("click",function(){
+      state.status = (state.status===s) ? "" : s;
+      render();
+    });
+    sg.appendChild(b);
+  });
+
+  var cc = $("catChips");
+  var all=document.createElement("button");
+  all.type="button"; all.className="chip"; all.dataset.cat="-1";
+  all.innerHTML='전체<span class="c">'+ITEMS.length+'</span>';
+  all.addEventListener("click",function(){state.cat=-1;render();});
+  cc.appendChild(all);
+  CATS.forEach(function(c,i){
+    var b=document.createElement("button");
+    b.type="button"; b.className="chip"; b.dataset.cat=String(i);
+    b.innerHTML=esc(c)+'<span class="c">'+countBy(function(it){return it.cat===i;})+'</span>';
+    b.addEventListener("click",function(){state.cat=i;render();});
+    cc.appendChild(b);
+  });
+
+  var decideItems = ITEMS.filter(function(it){return it.d;});
+  $("decideCount").textContent = decideItems.length+"건";
+  $("queueHint").textContent = "— "+decideItems.length+"건, 누르면 바로 열림";
+  var q=$("queue");
+  decideItems.forEach(function(it){
+    var b=document.createElement("button");
+    b.type="button";
+    b.innerHTML='<span class="q-date">'+it.date+'</span>'+esc(it.title);
+    b.addEventListener("click",function(){openDrawer(it.id);});
+    q.appendChild(b);
+  });
+}
+
+/* ----- 목록 ----- */
+function matches(it){
+  if(state.cat>=0 && it.cat!==state.cat) return false;
+  if(state.status && it.status!==state.status) return false;
+  if(state.decideOnly && !it.d) return false;
+  if(state.q){
+    var hay=(it.title+" "+it.next).toLowerCase();
+    if(hay.indexOf(state.q.toLowerCase())<0) return false;
+  }
+  return true;
+}
+
+function rowHTML(it){
+  var decide = it.d ? '<span class="pill decide">'+esc(it.d)+' 필요</span>' : "";
+  return '<article class="row" data-id="'+it.id+'" tabindex="0" role="button" aria-label="'+esc(it.title)+' 상세 열기"><div class="row-main">'
+    +'<div class="meta"><span class="pill '+SCLASS[it.status]+'">'+it.status+'</span>'+decide
+    +'<span class="date">'+it.date+'</span></div>'
+    +'<h3>'+esc(it.title)+'</h3>'
+    +'<p class="desc">'+esc(it.desc)+'</p>'
+    +'<p class="next"><b>다음</b> · '+esc(it.next)+'</p></div>'
+    +'<a class="open" href="'+esc(it.url)+'" target="_blank" rel="noopener" aria-label="'+esc(it.title)+' 바로 열기">바로 열기 ↗</a>'
+    +'</article>';
+}
+
+function render(){
+  visible = ITEMS.filter(matches);
+
+  /* 필터 버튼 상태 */
+  Array.prototype.forEach.call($("statusGrid").children,function(b){
+    b.setAttribute("aria-pressed", b.dataset.status===state.status ? "true":"false");
+  });
+  Array.prototype.forEach.call($("catChips").children,function(b){
+    b.setAttribute("aria-pressed", Number(b.dataset.cat)===state.cat ? "true":"false");
+  });
+  $("decideToggle").setAttribute("aria-pressed", state.decideOnly ? "true":"false");
+
+  var conds=[];
+  if(state.cat>=0) conds.push(CATS[state.cat]);
+  if(state.status) conds.push(state.status);
+  if(state.decideOnly) conds.push("내 결정 필요");
+  if(state.q) conds.push('"'+state.q+'" 검색');
+  $("resultBig").textContent = visible.length+"건";
+  $("resultCond").textContent = conds.length ? conds.join(" · ") : "전체 23건";
+  $("resetBtn").hidden = conds.length===0;
+
+  var list=$("list");
+  if(!visible.length){
+    list.innerHTML='<div class="empty"><p>조건에 맞는 작업이 없습니다.</p>'
+      +'<button type="button" id="emptyReset">필터 지우고 전체 보기</button></div>';
+    $("emptyReset").addEventListener("click",resetFilters);
+    return;
+  }
+  var html="";
+  CATS.forEach(function(c,i){
+    var inCat=visible.filter(function(it){return it.cat===i;});
+    if(!inCat.length) return;
+    html+='<section class="group"><h2>'+esc(c)+'<span class="gc">'+inCat.length+'건</span></h2><div class="rows">'
+      + inCat.map(rowHTML).join("") + '</div></section>';
+  });
+  list.innerHTML=html;
+
+  Array.prototype.forEach.call(list.querySelectorAll(".row"),function(row){
+    var id=Number(row.dataset.id);
+    row.addEventListener("click",function(e){
+      if(e.target.closest("a")) return;
+      openDrawer(id);
+    });
+    row.addEventListener("keydown",function(e){
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();openDrawer(id);}
+    });
+  });
+}
+
+function resetFilters(){
+  state={cat:-1,status:"",decideOnly:false,q:""};
+  $("search").value="";
+  render();
+}
+
+/* ----- 상세 패널 ----- */
+var drawer=$("drawer"), scrim=$("scrim"), lastFocus=null;
+
+function isMobile(){return window.matchMedia("(max-width:920px)").matches;}
+
+function openDrawer(id){
+  currentId=id;
+  fillDrawer();
+  if(drawer.hidden){
+    lastFocus=document.activeElement;
+    drawer.hidden=false;
+    requestAnimationFrame(function(){
+      drawer.classList.add("on"); scrim.classList.add("on");
+      $("closeBtn").focus();
+    });
+    document.body.style.overflow="hidden";
+  }
+}
+function fillDrawer(){
+  var it=ITEMS.filter(function(x){return x.id===currentId;})[0];
+  if(!it) return;
+  $("dMeta").innerHTML='<span class="pill '+SCLASS[it.status]+'">'+it.status+'</span>'
+    +(it.d?'<span class="pill decide">'+esc(it.d)+' 필요</span>':"")
+    +'<span class="date" style="color:var(--faint);font-weight:700">'+it.date+'</span>';
+  $("dCat").textContent=CATS[it.cat]+" · "+it.id+"번";
+  $("dTitle").textContent=it.title;
+  $("swipeHint").textContent=isMobile()?"아래로 드래그하면 닫힙니다.":"오른쪽으로 드래그하면 닫힙니다.";
+  $("dDesc").textContent=it.desc;
+  $("dNext").textContent=it.next;
+  $("dDecide").textContent=it.d ? "필요 — "+it.d : "필요 없음";
+  $("dDate").textContent="2026-"+it.date;
+  $("dOpen").href=it.url;
+
+  var idx=visible.map(function(x){return x.id;}).indexOf(it.id);
+  var pool = idx>=0 ? visible : ITEMS;
+  var pidx = pool.map(function(x){return x.id;}).indexOf(it.id);
+  $("prevBtn").disabled = pidx<=0;
+  $("nextBtn").disabled = pidx>=pool.length-1;
+  $("prevBtn").onclick=function(){if(pidx>0){currentId=pool[pidx-1].id;fillDrawer();}};
+  $("nextBtn").onclick=function(){if(pidx<pool.length-1){currentId=pool[pidx+1].id;fillDrawer();}};
+  drawer.querySelector(".drawer-body").scrollTop=0;
+}
+function closeDrawer(){
+  drawer.classList.remove("on"); scrim.classList.remove("on");
+  drawer.style.transform="";
+  document.body.style.overflow="";
+  setTimeout(function(){drawer.hidden=true;},270);
+  if(lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$("closeBtn").addEventListener("click",closeDrawer);
+scrim.addEventListener("click",closeDrawer);
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && !drawer.hidden) closeDrawer();
+  if(e.key==="/" && document.activeElement!==$("search") && drawer.hidden){
+    e.preventDefault(); $("search").focus();
+  }
+});
+
+/* 스와이프로 닫기: PC는 오른쪽, 모바일은 아래.
+   핸들·머리 영역은 항상 드래그 가능, 본문은 가로(PC)/핸들 방향 드래그만 가로챈다. */
+(function(){
+  var startX=0,startY=0,dx=0,dy=0,dragging=false,fromHandle=false,startT=0;
+  drawer.addEventListener("pointerdown",function(e){
+    if(e.target.closest("a,button,input")) return;
+    fromHandle = !!e.target.closest("#grab,#drawerHead");
+    startX=e.clientX; startY=e.clientY; dx=0; dy=0; dragging=false; startT=Date.now();
+  });
+  drawer.addEventListener("pointermove",function(e){
+    if(!e.buttons && e.pointerType==="mouse") return;
+    if(startT===0) return;
+    dx=e.clientX-startX; dy=e.clientY-startY;
+    var mobile=isMobile();
+    if(!dragging){
+      var go = mobile
+        ? (fromHandle && dy>8 && Math.abs(dy)>Math.abs(dx))
+        : (dx>8 && Math.abs(dx)>Math.abs(dy));
+      if(!go) return;
+      dragging=true;
+      drawer.classList.add("dragging");
+      try{drawer.setPointerCapture(e.pointerId);}catch(err){}
+    }
+    if(mobile){
+      drawer.style.transform="translateY("+Math.max(0,dy)+"px)";
+    }else{
+      drawer.style.transform="translateX("+Math.max(0,dx)+"px)";
+    }
+    e.preventDefault();
+  });
+  function end(){
+    if(!dragging){startT=0;return;}
+    var mobile=isMobile();
+    var dist=mobile?dy:dx;
+    var dt=Math.max(1,Date.now()-startT);
+    var velocity=dist/dt; /* px/ms */
+    drawer.classList.remove("dragging");
+    startT=0; dragging=false;
+    if(dist>90 || velocity>0.55){
+      closeDrawer();
+    }else{
+      drawer.style.transform="";
+    }
+  }
+  drawer.addEventListener("pointerup",end);
+  drawer.addEventListener("pointercancel",end);
+})();
+
+/* ----- 검색·토글·테마 ----- */
+$("search").addEventListener("input",function(e){state.q=e.target.value.trim();render();});
+$("decideToggle").addEventListener("click",function(){state.decideOnly=!state.decideOnly;render();});
+$("resetBtn").addEventListener("click",resetFilters);
+
+function currentTheme(){
+  var t=document.documentElement.getAttribute("data-theme");
+  if(t) return t;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark":"light";
+}
+function syncThemeLabel(){
+  $("themeLabel").textContent = currentTheme()==="dark" ? "라이트" : "다크";
+}
+$("themeBtn").addEventListener("click",function(){
+  document.documentElement.setAttribute("data-theme", currentTheme()==="dark" ? "light":"dark");
+  syncThemeLabel();
+});
+syncThemeLabel();
+
+buildSide();
+render();
+</script>
+</body>
+</html>
